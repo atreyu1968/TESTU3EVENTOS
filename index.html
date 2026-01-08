@@ -1,0 +1,292 @@
+<!DOCTYPE html><html lang="es"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Interactivo</title>
+    <style>
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            background-color: #f0f2f5; 
+            color: #333; 
+            margin: 0; 
+            padding: 70px 20px 70px 20px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+        }
+        #top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: #0d47a1; 
+            color: white;
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: bold;
+            padding: 15px 0;
+            z-index: 1000;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        #quiz-container, #review-container { 
+            width: 100%; 
+            max-width: 700px; 
+            margin: 0 auto; 
+        }
+        h1 { color: #0d47a1; text-align: center; margin-bottom: 20px; }
+        #question-card { background-color: #ffffff; border-radius: 15px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1); padding: 30px 35px; min-height: 300px; display: flex; flex-direction: column; transition: opacity 0.4s ease-in-out; }
+        #question-card.fade-out { opacity: 0; }
+        .question-text { font-size: 1.2em; font-weight: 600; margin-bottom: 20px; color: #0d47a1; }
+        .options-container { flex-grow: 1; }
+        .options-container label { display: block; background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 8px; padding: 12px 15px; margin-bottom: 12px; cursor: pointer; transition: all 0.2s ease; }
+        .options-container label:hover { background-color: #e9ecef; border-color: #adb5bd; }
+        .options-container label.selected { background-color: #e2eafc; border-color: #1a73e8; }
+        .options-container input[type="radio"] { display: none; }
+        .navigation-controls { display: flex; justify-content: space-between; align-items: center; margin-top: 25px; padding: 0 10px; }
+        .progress-indicator { font-size: 1em; font-weight: 500; color: #555; }
+        .nav-btn { padding: 10px 25px; font-size: 1em; font-weight: bold; color: #fff; background-color: #1a73e8; border: none; border-radius: 8px; cursor: pointer; transition: background-color 0.3s, transform 0.2s; }
+        .nav-btn:hover { background-color: #155ab6; transform: scale(1.05); }
+        .nav-btn:disabled { background-color: #a0a0a0; cursor: not-allowed; transform: scale(1); }
+        #submit-btn { background-color: #28a745; }
+        #submit-btn:hover { background-color: #218838; }
+        #review-container h2 { text-align: center; color: #0d47a1; }
+        .review-block { background-color: #fff; border-radius: 12px; padding: 20px 25px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .review-block .options-container label { cursor: default; }
+        .options-container label.correct { background-color: #d1e7dd !important; border-color: #0f5132 !important; font-weight: bold; color: #0f5132; }
+        .options-container label.incorrect { background-color: #f8d7da !important; border-color: #842029 !important; color: #842029; }
+        .rationale { display: none; margin-top: 8px; font-size: 0.9em; border-left: 3px solid #ced4da; padding-left: 10px; }
+        label.correct .rationale, label.incorrect .rationale { border-color: inherit; }
+        #results-container { text-align: center; padding: 25px; margin-bottom: 25px; font-size: 1.6em; font-weight: bold; border-radius: 15px; }
+        #results-container.pass { background-color: #d1e7dd; color: #0f5132; }
+        #results-container.fail { background-color: #f8d7da; color: #842029; }
+        footer {
+            width: 100%;
+            padding: 10px 0; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 0.9em;
+            color: #777;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            background-color: #ffffff; 
+            border-top: 1px solid #dee2e6; 
+            z-index: 1000;
+        }
+        footer img {
+            width: 35px; 
+            margin-right: 10px; 
+        }
+    </style></head><body>
+
+    <div id="top-bar">
+        Test de Entrenamiento Unidad 3
+    </div>
+
+    <div id="quiz-container">
+        <h1>Test Interactivo</h1>
+        <div id="question-card"></div>
+        <div class="navigation-controls">
+            <button id="prev-btn" class="nav-btn">Anterior</button>
+            <span id="progress-indicator" class="progress-indicator"></span>
+            <button id="next-btn" class="nav-btn">Siguiente</button>
+            <button id="submit-btn" class="nav-btn" style="display: none;">Comprobar Respuestas</button>
+        </div>
+    </div>
+    
+    <div id="review-container" style="display:none;">
+        <div id="results-container"></div>
+        <h2>Revisión de Respuestas</h2>
+        <div id="review-content"></div>
+    </div>
+
+    <script>
+        const quizData = {
+            "questions": [
+                { "questionNumber": 1, "question": "¿Qué término define el exceso de reuniones que restan productividad?", "answerOptions": [ { "text": "Organizacionitis.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Reunionitis.", "rationale": "La reunionitis es una patología organizacional que confunde la actividad con la productividad.", "isCorrect": true }, { "text": "Inflación comunicativa.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 2, "question": "Una reunión entre el Jefe de Ventas y sus comerciales es de tipo:", "answerOptions": [ { "text": "Vertical.", "rationale": "Es vertical porque involucra diferentes niveles jerárquicos en el organigrama.", "isCorrect": true }, { "text": "Horizontal.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Externa.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 3, "question": "En una reunión creativa (brainstorming), el ambiente debe ser:", "answerOptions": [ { "text": "Muy jerarquizado y formal.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Relajado y sin juicios críticos inmediatos.", "rationale": "Para fomentar la creatividad, es vital eliminar las barreras de juicio y jerarquía durante la sesión.", "isCorrect": true }, { "text": "Basado estrictamente en el orden del día.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 4, "question": "¿Qué tipo de reunión busca resolver conflictos entre partes enfrentadas?", "answerOptions": [ { "text": "Informativa.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "De negociación.", "rationale": "La negociación busca el acuerdo ante intereses contrapuestos.", "isCorrect": true }, { "text": "Formativa.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 5, "question": "¿Qué significa que los objetivos de una reunión sean SMART?", "answerOptions": [ { "text": "Que se gestionan con inteligencia artificial.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Específicos, medibles, alcanzables, relevantes y temporales.", "rationale": "SMART es el estándar para definir objetivos evaluables y realistas.", "isCorrect": true }, { "text": "Rápidos, directos y con soporte tecnológico.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 6, "question": "¿Cuál es la primera pregunta que debe hacerse antes de convocar?", "answerOptions": [ { "text": "¿Quién traerá la comida?", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "¿Podría este asunto resolverse por correo electrónico?", "rationale": "Eliminar reuniones innecesarias es el primer paso para la eficiencia.", "isCorrect": true }, { "text": "¿Qué sala está libre?", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 7, "question": "¿Qué porcentaje del éxito depende de la planificación previa?", "answerOptions": [ { "text": "20%.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "50%.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "80%.", "rationale": "Una buena preparación evita imprevistos y optimiza el tiempo de los directivos.", "isCorrect": true } ] },
+                { "questionNumber": 8, "question": "¿A quién se debe convocar prioritariamente?", "answerOptions": [ { "text": "A toda la plantilla para no herir sensibilidades.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Solo a quienes tengan información vital o poder de decisión.", "rationale": "Convocar a personas no relevantes genera gastos innecesarios y pérdida de tiempo.", "isCorrect": true }, { "text": "Exclusivamente a los mandos intermedios.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 9, "question": "La antelación recomendada para una convocatoria ordinaria es de:", "answerOptions": [ { "text": "1 hora.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "De 48 horas a 1 semana.", "rationale": "Permite a los asistentes ajustar sus agendas con margen suficiente.", "isCorrect": true }, { "text": "Mínimo 15 días laborables.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 10, "question": "¿Cuál es el rol del asistente respecto a la tecnología antes de empezar?", "answerOptions": [ { "text": "No intervenir; es tarea de mantenimiento.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Probar conexiones, audio y proyector (Soporte Técnico).", "rationale": "La verificación técnica evita retrasos embarazosos.", "isCorrect": true }, { "text": "Esperar a que los invitados se quejen si algo no funciona.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 11, "question": "¿Qué es el \"Orden del Día\"?", "answerOptions": [ { "text": "El acta de la reunión anterior.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "La lista de temas a tratar cronológicamente.", "rationale": "Actúa como guía y límite de los temas que se pueden debatir.", "isCorrect": true }, { "text": "La factura de gastos del evento.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 12, "question": "¿Quién redacta el acta y quién le da el \"Visto Bueno\"?", "answerOptions": [ { "text": "Redacta el Secretario y aprueba el Presidente.", "rationale": "El Secretario da fe de lo ocurrido y el Presidente valida la veracidad formal.", "isCorrect": true }, { "text": "Redacta el Presidente y aprueba el Secretario.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Redacta el Asistente y aprueba el Gerente.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 13, "question": "¿Qué significa \"Ausencia con excusa\" en un acta?", "answerOptions": [ { "text": "Que el asistente no fue porque no quiso.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Que el asistente justificó previamente su falta de asistencia.", "rationale": "Es importante para el quórum y para dejar constancia de la responsabilidad del convocado.", "isCorrect": true }, { "text": "Que el asistente llegó tarde.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 14, "question": "Los \"Action Items\" en el acta deben especificar:", "answerOptions": [ { "text": "Quién hace qué y para cuándo.", "rationale": "Son tareas operativas que garantizan que la reunión sirva para algo concreto.", "isCorrect": true }, { "text": "Quién habló más durante la reunión.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Los temas que se eliminaron de la agenda.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 15, "question": "En el cierre del acta, el Secretario suele firmar con la frase:", "answerOptions": [ { "text": "\"Sin más asuntos que tratar\".", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "\"Doy fe\".", "rationale": "\"Doy fe\" es la fórmula jurídica para acreditar la veracidad del documento.", "isCorrect": true }, { "text": "\"Quede constancia\".", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 16, "question": "La Presidencia Francesa se sitúa en:", "answerOptions": [ { "text": "Los extremos de la mesa (cabeceras).", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El centro de los lados largos de la mesa.", "rationale": "Favorece la conversación y la integración de todos los comensales o asistentes.", "isCorrect": true }, { "text": "La puerta de entrada a la sala.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 17, "question": "Según la Ley de la Derecha, el invitado de honor se sienta:", "answerOptions": [ { "text": "A la izquierda del anfitrión.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "A la derecha del anfitrión.", "rationale": "Es la regla básica universal de protocolo y cortesía.", "isCorrect": true }, { "text": "Enfrente del anfitrión siempre.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 18, "question": "En un montaje en \"Teatro\", los asistentes:", "answerOptions": [ { "text": "Tienen mesa para escribir.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Solo tienen sillas mirando al frente.", "rationale": "Maximiza el aforo pero dificulta la toma de notas.", "isCorrect": true }, { "text": "Están sentados en círculo.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 19, "question": "¿Qué norma regula las precedencias oficiales en España?", "answerOptions": [ { "text": "El Código Civil.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El Real Decreto 2099/83.", "rationale": "Es el reglamento de Precedencias del Estado.", "isCorrect": true }, { "text": "La Constitución Española directamente.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 20, "question": "El montaje tipo \"Cabaret\" consiste en:", "answerOptions": [ { "text": "Mesas redondas con asientos solo en media luna hacia el ponente.", "rationale": "Permite trabajar en grupos y ver al ponente sin dar la espalda.", "isCorrect": true }, { "text": "Una sola mesa muy larga y estrecha.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Gente de pie con mesas altas de cóctel.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 21, "question": "Durante la reunión, el asistente debe ser una \"sombra organizativa\", lo que significa:", "answerOptions": [ { "text": "No hablar ni hacer nada.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Facilitar la logística discretamente sin interrumpir el contenido.", "rationale": "Su éxito es que todo fluya sin que se note el esfuerzo logístico.", "isCorrect": true }, { "text": "Controlar quién puede hablar y quién no.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 22, "question": "La tarea intelectual más crítica durante el desarrollo es:", "answerOptions": [ { "text": "Servir el café.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El minutado (toma de notas de acuerdos y debates).", "rationale": "De estas notas dependerá la exactitud y validez del acta posterior.", "isCorrect": true }, { "text": "Controlar la temperatura del aire acondicionado.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 23, "question": "Al recibir a una visita externa, lo primero es:", "answerOptions": [ { "text": "Pedirle que suba solo al despacho.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Recepción, acreditación y acompañamiento a la sala.", "rationale": "La acogida es parte fundamental de la imagen de marca de la empresa.", "isCorrect": true }, { "text": "Ofrecerle comida pesada de inmediato.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 24, "question": "El seguimiento (Follow-up) se hace:", "answerOptions": [ { "text": "Antes.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Durante.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Después.", "rationale": "Respuesta correcta.", "isCorrect": true } ] },
+                { "questionNumber": 25, "question": "El \"Mute\" en reuniones virtuales sirve para:", "answerOptions": [ { "text": "Evitar ruidos de fondo.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Ocultar la identidad.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Ahorrar batería.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 26, "question": "¿Qué es Miro o Mural?", "answerOptions": [ { "text": "Un antivirus.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Pizarras colaborativas virtuales.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Un buscador.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 27, "question": "¿Quién es el anfitrión?", "answerOptions": [ { "text": "Quien invita y organiza.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "El invitado más rico.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El conserje.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 28, "question": "El Secretario en una reunión corporativa:", "answerOptions": [ { "text": "Redacta el acta.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Trae el catering.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Decide el presupuesto.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 29, "question": "¿Qué es el \"Layout\"?", "answerOptions": [ { "text": "Un programa.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El diseño de la sala.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "El despido de empleados.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 30, "question": "Una reunión externa busca cuidar:", "answerOptions": [ { "text": "La imagen corporativa.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Los costes de limpieza.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El horario de salida.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 31, "question": "¿Qué es un quórum de asistencia?", "answerOptions": [ { "text": "El mínimo de socios presentes.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "El máximo de invitados.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El tipo de café.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 32, "question": "Las reuniones decisorias son:", "answerOptions": [ { "text": "Ejecutivas.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Solo para hablar.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Para quejarse.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 33, "question": "Las videollamadas requieren:", "answerOptions": [ { "text": "Buena iluminación frontal.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Luces de discoteca.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Oscuridad total.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 34, "question": "Una reunión \"Mixta\" incluye:", "answerOptions": [ { "text": "Personal interno y externo.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Hombres y mujeres.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Niños.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 35, "question": "¿Qué es una \"Breakout room\"?", "answerOptions": [ { "text": "Un descanso.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Una sala virtual para grupos pequeños.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "El baño.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 36, "question": "El acta se aprueba normalmente:", "answerOptions": [ { "text": "Por el Rey.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "En la siguiente reunión.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Nunca.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 37, "question": "El dossier se entrega:", "answerOptions": [ { "text": "Antes de empezar.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Al terminar la reunión.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Por Navidad.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 38, "question": "Las reuniones estatutarias se celebran en:", "answerOptions": [ { "text": "El domicilio social.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Un parque.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Cualquier sitio.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 39, "question": "La presidencia francesa fomenta:", "answerOptions": [ { "text": "El diálogo.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "El silencio.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "La jerarquía extrema.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 40, "question": "La convocatoria por email es:", "answerOptions": [ { "text": "Válida si se confirma recepción.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Ilegal siempre.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Solo para amigos.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 41, "question": "¿Qué es el \"Follow-up\"?", "answerOptions": [ { "text": "Un baile.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El seguimiento de acuerdos.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Un software.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 42, "question": "Los \"Votos en contra\" se anotan en:", "answerOptions": [ { "text": "El acta.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Una servilleta.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "El libro de quejas.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 43, "question": "El moderador controla:", "answerOptions": [ { "text": "Los turnos de palabra.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "El aire acondicionado.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "La marca del agua.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 44, "question": "¿Qué es una transcripción IA?", "answerOptions": [ { "text": "Un traductor.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Pasar audio a texto automáticamente.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Un robot.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 45, "question": "Una reunión de urgencia requiere:", "answerOptions": [ { "text": "Convocatoria inmediata.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Invitaciones en papel seda.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "1 mes de espera.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 46, "question": "La \"Ley del centro\" sitúa al jefe en:", "answerOptions": [ { "text": "El medio de la mesa.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "La punta.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Una esquina.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 47, "question": "Un \"No-Show\" es:", "answerOptions": [ { "text": "Un espectáculo.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Alguien que no asiste sin avisar.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Una marca.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 48, "question": "El asfalto confidencial se refiere a:", "answerOptions": [ { "text": "El parking.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Destruir documentos sensibles.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Un secreto.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 49, "question": "El quórum se comprueba:", "answerOptions": [ { "text": "Al inicio de la sesión.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Al final.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "En el postre.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] },
+                { "questionNumber": 50, "question": "Una reunión de crisis se convoca por:", "answerOptions": [ { "text": "Problemas de reputación o graves.", "rationale": "Respuesta correcta.", "isCorrect": true }, { "text": "Cumpleaños.", "rationale": "Respuesta incorrecta.", "isCorrect": false }, { "text": "Aburrimiento.", "rationale": "Respuesta incorrecta.", "isCorrect": false } ] }
+            ]
+        };
+
+        // --- CÓDIGO DEL TEST (NO TOCAR) ---
+        const quizContainer = document.getElementById('quiz-container');
+        const reviewContainer = document.getElementById('review-container');
+        const questionCard = document.getElementById('question-card');
+        const prevButton = document.getElementById('prev-btn');
+        const nextButton = document.getElementById('next-btn');
+        const submitButton = document.getElementById('submit-btn');
+        const progressIndicator = document.getElementById('progress-indicator');
+        const resultsContainer = document.getElementById('results-container');
+        const reviewContent = document.getElementById('review-content');
+
+        let currentQuestionIndex = 0;
+        let userAnswers = [];
+
+        function startQuiz() {
+            userAnswers = new Array(quizData.questions.length).fill(null);
+            currentQuestionIndex = 0;
+            showQuestion(currentQuestionIndex);
+            
+            // Ajustar el título H1
+            const mainTitle = document.querySelector("#quiz-container h1");
+            if (mainTitle) {
+                mainTitle.textContent = document.title; // Opcional: usa el título del documento
+            }
+            const reviewTitle = document.querySelector("#review-container h2");
+            if(reviewTitle) {
+                reviewTitle.textContent = "Revisión de: " + document.title;
+            }
+            // Opcional: Poner el título del documento
+             document.title = document.getElementById('top-bar').textContent;
+        }
+
+        function showQuestion(index) {
+            if (!quizData.questions || quizData.questions.length === 0) {
+                questionCard.innerHTML = "<p>Error: No se han cargado preguntas.</p>";
+                return;
+            }
+            const question = quizData.questions[index];
+            questionCard.classList.add('fade-out');
+            
+            setTimeout(() => {
+                let optionsHTML = '';
+                question.answerOptions.forEach((option, optionIndex) => {
+                    const isChecked = userAnswers[index] === optionIndex ? 'checked' : '';
+                    const isSelected = userAnswers[index] === optionIndex ? 'selected' : '';
+                    optionsHTML += `<label class="${isSelected}" data-index="${optionIndex}"><input type="radio" name="question${index}" value="${optionIndex}" ${isChecked}><span>${option.text}</span></label>`;
+                });
+
+                questionCard.innerHTML = `<p class="question-text">${question.questionNumber}. ${question.question}</p><div class="options-container">${optionsHTML}</div>`;
+                
+                questionCard.querySelectorAll('.options-container label').forEach(label => {
+                    label.addEventListener('click', () => {
+                        questionCard.querySelectorAll('.options-container label').forEach(l => l.classList.remove('selected'));
+                        label.classList.add('selected');
+                        userAnswers[index] = parseInt(label.dataset.index);
+                    });
+                });
+                
+                updateControls();
+                questionCard.classList.remove('fade-out');
+            }, 300);
+        }
+        
+        function updateControls() {
+            if (!quizData.questions || quizData.questions.length === 0) return;
+            progressIndicator.textContent = `Pregunta ${currentQuestionIndex + 1} de ${quizData.questions.length}`;
+            prevButton.disabled = currentQuestionIndex === 0;
+            
+            nextButton.style.display = (currentQuestionIndex === quizData.questions.length - 1) ? 'none' : 'block';
+            submitButton.style.display = (currentQuestionIndex === quizData.questions.length - 1) ? 'block' : 'none';
+        }
+        
+        function showResultsAndReview() {
+            let score = 0;
+            userAnswers.forEach((answer, index) => {
+                if (answer !== null && quizData.questions[index].answerOptions[answer].isCorrect) {
+                    score++;
+                }
+            });
+
+            quizContainer.style.display = 'none';
+            reviewContainer.style.display = 'block';
+
+            const totalQuestions = quizData.questions.length;
+            resultsContainer.textContent = `Tu puntuación: ${score} de ${totalQuestions}`;
+            
+            const passPercentage = 0.5;
+            resultsContainer.className = 'results-container'; 
+            resultsContainer.classList.add((score / totalQuestions) >= passPercentage ? 'pass' : 'fail');
+            
+            let reviewHTML = '';
+            quizData.questions.forEach((question, index) => {
+                let optionsHTML = '';
+                const userAnswer = userAnswers[index];
+                
+                question.answerOptions.forEach((option, optionIndex) => {
+                    let labelClass = '';
+                    if (option.isCorrect) {
+                        labelClass = 'correct';
+                    } else if (userAnswer === optionIndex) {
+                        labelClass = 'incorrect';
+                    }
+
+                    optionsHTML += `<label class="${labelClass}"><input type="radio" disabled ${userAnswer === optionIndex ? 'checked' : ''}><span>${option.text}</span><div class="rationale" style="${labelClass ? 'display:block' : ''}">${option.rationale}</div></label>`;
+                });
+                
+                reviewHTML += `<div class="review-block"><p class="question-text">${question.questionNumber}. ${question.question}</p><div class="options-container">${optionsHTML}</div></div>`;
+            });
+            reviewContent.innerHTML = reviewHTML;
+            window.scrollTo(0, 0); 
+        }
+
+        prevButton.addEventListener('click', () => { if (currentQuestionIndex > 0) { currentQuestionIndex--; showQuestion(currentQuestionIndex); } });
+        nextButton.addEventListener('click', () => { if (userAnswers[currentQuestionIndex] === null) { alert('Por favor, selecciona una respuesta para continuar.'); return; } if (currentQuestionIndex < quizData.questions.length - 1) { currentQuestionIndex++; showQuestion(currentQuestionIndex); } });
+        
+        submitButton.addEventListener('click', () => {
+            const unanswered = userAnswers.filter(a => a === null).length;
+            if (unanswered > 0) {
+                if(confirm(`No has respondido ${unanswered} pregunta(s). ¿Quieres continuar y corregir igualmente?`)) {
+                    showResultsAndReview();
+                }
+            } else {
+                showResultsAndReview();
+            }
+        });
+
+        // Arrancar el test al cargar la página
+        startQuiz();
+    </script>
+
+    <footer>
+        <img src="https://i.postimg.cc/43XhhsCg/ASD.png" alt="Logo Atreyu Servicios Digitales">
+        <span>&copy; Atreyu Servicios Digitales</span>
+    </footer></body></html>
